@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>كناشة الفوائد</title>
+<meta name="claude:search" content="كناشة فوائد عربية: دفتر شخصي لتدوين الفوائد العلمية مع المصدر والكتاب والصفحة والتصنيف والوسوم، مع بحث وتصفية ونسخ احتياطي. تشبه دفتر ملاحظات أو تطبيق تدوين فوائد طالب العلم.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eceff0;--ink:#1b2a33;--mute:#5d6e77;--line:#c9d2d6;--acc:#1f5f5b;--acc-t:#fff;--mar:#b5483a;--sf:#f7f9f9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11181b;--ink:#e3eaed;--mute:#93a5ad;--line:#2a3940;--acc:#5fb3ab;--acc-t:#0c1a19;--mar:#e08a7c;--sf:#182125}}
+:root[data-theme="dark"]{--bg:#11181b;--ink:#e3eaed;--mute:#93a5ad;--line:#2a3940;--acc:#5fb3ab;--acc-t:#0c1a19;--mar:#e08a7c;--sf:#182125}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;font-size:19px;line-height:1.9}
+main{max-width:680px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:34px;margin:6px 0 2px;line-height:1.3}
+.sub{color:var(--mute);margin:0 0 18px;font-size:17px}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{width:100%;background:var(--sf);border:1px solid var(--line);border-radius:6px;padding:8px 12px;line-height:1.6}
+textarea{min-height:120px;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+.bar input{flex:1}
+.bar select{width:auto;max-width:42%}
+.btn{background:var(--acc);color:var(--acc-t);border:0;border-radius:6px;padding:8px 18px;cursor:pointer;font-weight:700}
+.btn.g{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.btn.s{padding:2px 12px;font-size:16px}
+.count{color:var(--mute);font-size:16px;margin:4px 0 8px}
+.entry{border-top:1px solid var(--line);padding:16px 18px 14px 0;margin-right:0;border-right:3px solid var(--mar);padding-right:16px;margin-top:16px}
+.entry h2{font-size:23px;margin:0 0 4px;line-height:1.5}
+.entry p{margin:0 0 8px;white-space:pre-wrap}
+.src{color:var(--mute);font-size:16px}
+.tags span{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:0 10px;margin:4px 0 0 6px;font-size:15px;color:var(--acc)}
+.cat{font-size:15px;color:var(--mar);font-weight:700}
+.act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.star{background:none;border:0;font-size:24px;cursor:pointer;color:var(--mar);padding:0 4px;float:left}
+form,.panel{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+label{display:block;font-size:16px;color:var(--mute);margin:8px 0 2px}
+.row{display:flex;gap:8px}.row>div{flex:1;min-width:0}
+.empty{text-align:center;color:var(--mute);padding:34px 10px}
+.top{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.note{color:var(--mute);font-size:15px;margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>كناشة الفوائد</h1>
+<p class="sub">دوِّن الفائدة وقيِّدها بمصدرها قبل أن تضيع.</p>
+
+<div class="top">
+  <button class="btn" id="add">فائدة جديدة</button>
+  <button class="btn g" id="fav">المفضلة</button>
+  <button class="btn g" id="bk">نسخة احتياطية</button>
+</div>
+
+<div id="formBox"></div>
+<div id="bkBox"></div>
+
+<div class="bar">
+  <input id="q" type="search" placeholder="ابحث في العنوان أو النص أو المصدر أو الوسوم">
+  <select id="cf" aria-label="التصنيف"><option value="">كل التصنيفات</option></select>
+</div>
+<div class="count" id="cnt"></div>
+<div id="list"></div>
+</main>
+
+<script>
+(function(){
+var KEY='kunnasha-fawaid-v1',items=[],favOnly=false,editing=null,delId=null;
+function load(){try{var r=localStorage.getItem(KEY);if(r)items=JSON.parse(r)||[]}catch(e){items=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function cats(){var m={};items.forEach(function(x){if(x.cat)m[x.cat]=1});return Object.keys(m)}
+function fillCats(){var s=$('cf'),v=s.value;s.innerHTML='<option value="">كل التصنيفات</option>'+cats().map(function(c){return'<option>'+esc(c)+'</option>'}).join('');s.value=v}
+function render(){
+  fillCats();
+  var q=$('q').value.trim(),c=$('cf').value;
+  var r=items.filter(function(x){
+    if(favOnly&&!x.fav)return false;
+    if(c&&x.cat!==c)return false;
+    if(!q)return true;
+    return [x.title,x.text,x.book,x.author,x.tags,x.cat].join(' ').indexOf(q)>-1;
+  }).sort(function(a,b){return b.t-a.t});
+  $('cnt').textContent=r.length+' من '+items.length+' فائدة';
+  $('fav').textContent=favOnly?'عرض الكل':'المفضلة';
+  if(!r.length){$('list').innerHTML='<div class="empty">'+(items.length?'لا توجد فائدة مطابقة للبحث.':'الكناشة فارغة. اضغط «فائدة جديدة» لتدوين أول فائدة.')+'</div>';return}
+  $('list').innerHTML=r.map(function(x){
+    var src=[x.author,x.book,x.pg?('ص '+x.pg):''].filter(Boolean).join('، ');
+    var tg=(x.tags||'').split(/[,،]/).map(function(t){return t.trim()}).filter(Boolean).map(function(t){return'<span>'+esc(t)+'</span>'}).join('');
+    var d=delId===x.id?'<span>حذف هذه الفائدة نهائيًا؟</span><button class="btn s" data-a="del2" data-id="'+x.id+'">نعم، احذف</button><button class="btn g s" data-a="cancel">تراجع</button>':
+      '<button class="btn g s" data-a="edit" data-id="'+x.id+'">تعديل</button><button class="btn g s" data-a="copy" data-id="'+x.id+'">نسخ</button><button class="btn g s" data-a="del" data-id="'+x.id+'">حذف</button>';
+    return'<article class="entry"><button class="star" data-a="star" data-id="'+x.id+'" aria-label="مفضلة">'+(x.fav?'★':'☆')+'</button>'+
+      (x.cat?'<div class="cat">'+esc(x.cat)+'</div>':'')+
+      (x.title?'<h2>'+esc(x.title)+'</h2>':'')+
+      '<p>'+esc(x.text)+'</p>'+
+      (src?'<div class="src">المصدر: '+esc(src)+'</div>':'')+
+      (tg?'<div class="tags">'+tg+'</div>':'')+
+      '<div class="act">'+d+'</div></article>';
+  }).join('');
+}
+function form(x){
+  x=x||{};
+  $('formBox').innerHTML='<form id="f"><label>العنوان</label><input id="f1" value="'+esc(x.title)+'">'+
+  '<label>الفائدة</label><textarea id="f2" required>'+esc(x.text)+'</textarea>'+
+  '<div class="row"><div><label>الكتاب</label><input id="f3" value="'+esc(x.book)+'"></div><div><label>الجزء / الصفحة</label><input id="f4" value="'+esc(x.pg)+'"></div></div>'+
+  '<div class="row"><div><label>القائل / المؤلف</label><input id="f5" value="'+esc(x.author)+'"></div><div><label>التصنيف</label><input id="f6" list="cl" value="'+esc(x.cat)+'"><datalist id="cl">'+cats().map(function(c){return'<option value="'+esc(c)+'">'}).join('')+'</datalist></div></div>'+
+  '<label>الوسوم (افصل بينها بفاصلة)</label><input id="f7" value="'+esc(x.tags)+'">'+
+  '<div class="act"><button class="btn" type="submit">حفظ الفائدة</button><button class="btn g" type="button" id="fc">إلغاء</button></div></form>';
+  $('f2').focus();
+  $('fc').onclick=function(){editing=null;$('formBox').innerHTML=''};
+  $('f').onsubmit=function(e){
+    e.preventDefault();
+    var o={title:$('f1').value.trim(),text:$('f2').value.trim(),book:$('f3').value.trim(),pg:$('f4').value.trim(),author:$('f5').value.trim(),cat:$('f6').value.trim(),tags:$('f7').value.trim()};
+    if(!o.text)return;
+    if(editing){items.forEach(function(i){if(i.id===editing)for(var k in o)i[k]=o[k]})}
+    else{o.id='i'+Date.now();o.t=Date.now();o.fav=false;items.push(o)}
+    editing=null;$('formBox').innerHTML='';save();render();
+  };
+}
+function fmt(x){return(x.title?x.title+'\n':'')+x.text+'\n'+[x.author,x.book,x.pg?('ص '+x.pg):''].filter(Boolean).join('، ')}
+function find(id){return items.filter(function(i){return i.id===id})[0]}
+$('add').onclick=function(){editing=null;form();$('formBox').scrollIntoView({behavior:'smooth'})};
+$('fav').onclick=function(){favOnly=!favOnly;render()};
+$('q').oninput=render;$('cf').onchange=render;
+$('list').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var a=b.dataset.a,id=b.dataset.id,x=id&&find(id);
+  if(a==='star'){x.fav=!x.fav;save();render()}
+  else if(a==='edit'){editing=id;form(x);$('formBox').scrollIntoView({behavior:'smooth'})}
+  else if(a==='del'){delId=id;render()}
+  else if(a==='cancel'){delId=null;render()}
+  else if(a==='del2'){items=items.filter(function(i){return i.id!==id});delId=null;save();render()}
+  else if(a==='copy'){
+    var t=fmt(x);
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent='تم النسخ'},function(){b.textContent='تعذّر النسخ'})}catch(err){b.textContent='تعذّر النسخ'}
+  }
+};
+$('bk').onclick=function(){
+  if($('bkBox').innerHTML){$('bkBox').innerHTML='';return}
+  $('bkBox').innerHTML='<div class="panel"><div class="note">انسخ النص التالي واحفظه في مكان آمن. للاستعادة، الصق نسخة سابقة مكانه ثم اضغط «استعادة».</div><textarea id="bt" dir="ltr"></textarea><div class="act"><button class="btn s" id="bc">نسخ</button><button class="btn g s" id="br">استعادة (تدمج مع الموجود)</button></div><div class="note" id="bm"></div></div>';
+  $('bt').value=JSON.stringify(items);
+  $('bc').onclick=function(){$('bt').select();try{navigator.clipboard.writeText($('bt').value).then(function(){$('bm').textContent='تم النسخ.'})}catch(e){$('bm').textContent='حدد النص وانسخه يدويًا.'}};
+  $('br').onclick=function(){
+    try{var a=JSON.parse($('bt').value);if(!Array.isArray(a))throw 0;
+      var ids={};items.forEach(function(i){ids[i.id]=1});var n=0;
+      a.forEach(function(i){if(i&&i.text&&!ids[i.id]){items.push(i);n++}});
+      save();render();$('bm').textContent='أُضيفت '+n+' فائدة.'}
+    catch(e){$('bm').textContent='النص غير صالح. تأكد أنه نسخة احتياطية كاملة.'}
+  };
+};
+load();render();
+})();
+</script>
+</body>
+</html>
